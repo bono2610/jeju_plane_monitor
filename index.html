@@ -68,7 +68,7 @@ small.note{display:block;color:var(--sub);font-size:11.5px;line-height:1.5}
 .plane{background:none;border:0}
 .plane svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));transition:transform .4s linear}
 .plane.sel svg path{stroke:#fff;stroke-width:1.6}
-.cs{background:rgba(10,16,32,.82)!important;border:0!important;box-shadow:none!important;font-size:11px;font-weight:700;padding:1px 5px!important}
+.cs{background:rgba(10,16,32,.82)!important;border:0!important;box-shadow:none!important;color:var(--ink)!important;font-size:11px;font-weight:700;padding:1px 5px!important}
 .cs::before{display:none}
 .apt{background:none;border:0}
 .apt div{width:14px;height:14px;border-radius:50%;background:var(--ok);border:3px solid #0a1020;box-shadow:0 0 0 2px var(--ok)}
@@ -469,8 +469,9 @@ small.note{display:block;color:var(--sub);font-size:11.5px;line-height:1.5}
   $('vSky').addEventListener('click', () => showView(false));
   $('vBoard').addEventListener('click', () => showView(true));
 
-  // 시작할 때는 API를 부르지 않음 (첫 '지금 조회'에서 불러옴)
+  // 처음 열면 자동으로 한 번 조회 (운항정보 + 비행기 위치), 이후 자동 갱신은 비행기 위치만
   applySchedule();
+  $('btn').click();
   setInterval(renderAll, 60000);
 }
 </script>
