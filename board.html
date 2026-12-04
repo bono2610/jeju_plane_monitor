@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>제주공항 운항현황</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #fff; --text: #1d2433; --muted: #6b7385; --line: #e3e7ee;
+      --blue: #1f5fbf; --green: #1f8a4c; --amber: #c27c00; --red: #c73636;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+    h1 { font-size: 22px; margin: 0; }
+    .updated { color: var(--muted); font-size: 13px; }
+    .topright { display: flex; align-items: center; gap: 10px; }
+    .refresh { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line);
+      background: var(--card); color: var(--blue); border-radius: 8px; padding: 6px 12px;
+      font-size: 13px; font-weight: 600; cursor: pointer; }
+    .refresh:hover { background: #eef2f8; }
+    .refresh:disabled { opacity: .6; cursor: default; }
+    .refresh .ico { display: inline-block; font-size: 15px; line-height: 1; }
+    .refresh.spin .ico { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; align-items: center; }
+    .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { border: 0; background: none; padding: 9px 16px; font-size: 14px; cursor: pointer; color: var(--muted); }
+    .seg button.on { background: var(--blue); color: #fff; font-weight: 600; }
+    label.chk { font-size: 14px; display: flex; align-items: center; gap: 6px; margin-left: auto; cursor: pointer; }
+    .datebar { display: inline-flex; align-items: center; background: var(--card); border: 1px solid var(--line);
+      border-radius: 10px; overflow: hidden; }
+    .datebar button { border: 0; background: none; padding: 9px 12px; font-size: 14px; cursor: pointer; color: var(--text); }
+    .datebar button:hover:not(:disabled) { background: #eef2f8; }
+    .datebar button:disabled { color: #c3c8d2; cursor: default; }
+    .datebar input { border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+      padding: 8px 10px; font-size: 14px; font-family: inherit; color: var(--text); background: none; }
+    .datebar .today { color: var(--blue); font-weight: 600; border-left: 1px solid var(--line); }
+    .dateinfo { font-size: 13px; color: var(--muted); }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .card .k { font-size: 13px; color: var(--muted); }
+    .card .v { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .card.delay .v { color: var(--amber); } .card.cancel .v { color: var(--red); } .card.normal .v { color: var(--green); }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+      border-radius: 12px; overflow: hidden; margin-top: 14px; font-size: 14px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { background: #eef2f8; font-weight: 600; color: var(--muted); font-size: 13px; }
+    tr:last-child td { border-bottom: 0; }
+    tr.cancel td { background: #fdf0f0; } tr.delay td { background: #fff8e8; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge.normal { background: #e6f4ec; color: var(--green); }
+    .badge.delay { background: #fdf0d5; color: var(--amber); }
+    .badge.cancel { background: #fbe1e1; color: var(--red); }
+    .chg { color: var(--amber); font-weight: 600; }
+    .msg { text-align: center; color: var(--muted); padding: 40px 0; }
+    .err { color: var(--red); }
+    @media (max-width: 640px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .hide-m { display: none; }
+      th, td { padding: 9px 8px; }
+      label.chk { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>✈️ 제주공항 운항현황</h1>
+    <div class="topright">
+      <div class="updated" id="updated">불러오는 중…</div>
+      <button class="refresh" id="refreshBtn" title="최신 정보로 다시 조회">
+        <span class="ico">⟳</span> 조회
+      </button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="datebar">
+      <button id="prevDay" title="전날">◀</button>
+      <input type="date" id="datePick">
+      <button id="nextDay" title="다음날">▶</button>
+      <button id="todayBtn" class="today">오늘</button>
+    </div>
+    <span class="dateinfo">3일 전 ~ 6일 후 조회 가능</span>
+  </div>
+
+  <div class="controls">
+    <div class="seg" id="ioSeg">
+      <button data-v="O" class="on">출발</button>
+      <button data-v="I">도착</button>
+    </div>
+    <div class="seg" id="lineSeg">
+      <button data-v="D" class="on">국내선</button>
+      <button data-v="I">국제선</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="onlyIssue"> 결항·지연만 보기</label>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="k">전체</div><div class="v" id="cTotal">-</div></div>
+    <div class="card normal"><div class="k">정상</div><div class="v" id="cNormal">-</div></div>
+    <div class="card delay"><div class="k">지연</div><div class="v" id="cDelay">-</div></div>
+    <div class="card cancel"><div class="k">결항</div><div class="v" id="cCancel">-</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>예정</th><th>변경</th><th>편명</th>
+        <th class="hide-m">항공사</th><th id="cityHead">목적지</th>
+        <th class="hide-m">게이트</th><th>상태</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="7" class="msg">불러오는 중…</td></tr></tbody>
+  </table>
+</div>
+
+<script>
+  const LABEL = { normal: '정상', delay: '지연', cancel: '결항' };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ── 날짜: 한국시간 기준 오늘, 조회 가능 범위 D-3 ~ D+6 ──
+  function kstDate(offset) {
+    const d = new Date(Date.now() + 9 * 3600000 + offset * 86400000);
+    return d.toISOString().slice(0, 10);              // yyyy-MM-dd
+  }
+  const TODAY = kstDate(0), MIN_DATE = kstDate(-3), MAX_DATE = kstDate(6);
+  const state = { io: 'O', line: 'D', date: TODAY, data: null };
+
+  function shiftDate(s, days) {
+    const d = new Date(s + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+  function setDate(s) {
+    if (s < MIN_DATE) s = MIN_DATE;
+    if (s > MAX_DATE) s = MAX_DATE;
+    state.date = s;
+    $('datePick').value = s;
+    $('prevDay').disabled = s <= MIN_DATE;
+    $('nextDay').disabled = s >= MAX_DATE;
+    load(false);
+  }
+  $('datePick').min = MIN_DATE;
+  $('datePick').max = MAX_DATE;
+  $('datePick').value = TODAY;
+  $('prevDay').addEventListener('click', () => setDate(shiftDate(state.date, -1)));
+  $('nextDay').addEventListener('click', () => setDate(shiftDate(state.date, 1)));
+  $('todayBtn').addEventListener('click', () => setDate(TODAY));
+  $('datePick').addEventListener('change', (e) => { if (e.target.value) setDate(e.target.value); });
+
+  function bindSeg(id, key) {
+    $(id).addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      [...$(id).children].forEach((x) => x.classList.toggle('on', x === b));
+      state[key] = b.dataset.v;
+      load();
+    });
+  }
+  bindSeg('ioSeg', 'io');
+  bindSeg('lineSeg', 'line');
+  $('onlyIssue').addEventListener('change', render);
+
+  // 화면 파일을 그냥 열었을 때(file://)는 아래 주소를 내 Vercel 주소로 바꿔 주세요
+  const RELAY = location.protocol.startsWith('http') ? '' : 'https://내-프로젝트.vercel.app';
+
+  function setBusy(busy) {
+    $('refreshBtn').disabled = busy;
+    $('refreshBtn').classList.toggle('spin', busy);
+  }
+
+  // 조회 버튼·날짜·출발/도착을 바꿀 때만 API를 부름 (자동 새로고침 없음 → 호출 한도 절약)
+  async function load(force) {
+    $('updated').textContent = '불러오는 중…';
+    setBusy(true);
+    const qs = new URLSearchParams({ io: state.io, line: state.line, date: state.date.replace(/-/g, '') });
+    if (force) qs.set('t', Date.now());          // 조회 버튼: 저장해 둔 결과 말고 새로 받아오기
+    try {
+      const res = await fetch(RELAY + '/api/flights?' + qs);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+      state.data = data;
+      render();
+    } catch (err) {
+      $('updated').innerHTML = '<span class="err">오류</span>';
+      $('rows').innerHTML = '<tr><td colspan="7" class="msg err">' + esc(err.message) + '</td></tr>';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $('refreshBtn').addEventListener('click', () => load(true));
+
+  function render() {
+    const d = state.data; if (!d) return;
+    $('updated').textContent = '조회 ' + d.updatedAt;
+    $('cityHead').textContent = d.io === 'O' ? '목적지' : '출발지';
+    $('cTotal').textContent = d.summary.total;
+    $('cNormal').textContent = d.summary.normal;
+    $('cDelay').textContent = d.summary.delay;
+    $('cCancel').textContent = d.summary.cancel;
+
+    const list = $('onlyIssue').checked ? d.flights.filter((f) => f.status !== 'normal') : d.flights;
+    if (!list.length) {
+      $('rows').innerHTML = '<tr><td colspan="7" class="msg">표시할 항공편이 없습니다.</td></tr>';
+      return;
+    }
+    $('rows').innerHTML = list.map((f) => {
+      const changed = f.etd && f.etd !== f.std;
+      return '<tr class="' + f.status + '">' +
+        '<td>' + esc(f.std) + '</td>' +
+        '<td>' + (changed ? '<span class="chg">' + esc(f.etd) + '</span>' : '') + '</td>' +
+        '<td><b>' + esc(f.flight) + '</b></td>' +
+        '<td class="hide-m">' + esc(f.airline) + '</td>' +
+        '<td>' + esc(f.city) + '</td>' +
+        '<td class="hide-m">' + esc(f.gate) + '</td>' +
+        '<td><span class="badge ' + f.status + '">' + (esc(f.remark) || LABEL[f.status]) + '</span></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  setDate(TODAY);
+</script>
+</body>
+</html>
