@@ -96,6 +96,7 @@ small.note{display:block;color:var(--sub);font-size:11.5px;line-height:1.5}
       <option value="normal">운항정보: 평상시 (시연용 샘플)</option>
     </select>
     <select id="area" title="조회 범위">
+      <option value="route" selected>제주~김포 항로</option>
       <option value="jeju">제주 주변</option>
       <option value="south">남해안까지</option>
       <option value="korea">한반도 전체</option>
@@ -163,6 +164,7 @@ small.note{display:block;color:var(--sub);font-size:11.5px;line-height:1.5}
 <script>
 {
   const AREAS = {
+    route: {pt:[35.5,126.7,160],  view:[[35.4,126.8],7]},   // 제주~김포 항로 전체
     jeju:  {pt:[33.45,126.6,100], view:[[33.6,126.6],8]},
     south: {pt:[34.3,127.4,200],  view:[[34.3,127.4],8]},
     korea: {pt:[36.0,127.8,250],  view:[[36.0,127.8],7]}
@@ -187,7 +189,7 @@ small.note{display:block;color:var(--sub);font-size:11.5px;line-height:1.5}
     dark:  [ESRI+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],
     light: [ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}', null]
   };
-  const map = L.map('map').setView(...AREAS.jeju.view);
+  const map = L.map('map').setView(...AREAS.route.view);
   let styleKey = 'dark';
   const base = L.tileLayer(TILES.dark[0], {maxZoom:14, attribution:'지도 &copy; Esri | 항공기: adsb.lol (ODbL)'}).addTo(map);
   const labels = L.tileLayer(TILES.dark[1], {maxZoom:14, pane:'overlayPane'}).addTo(map);
@@ -197,7 +199,7 @@ small.note{display:block;color:var(--sub);font-size:11.5px;line-height:1.5}
   const trailLayer = L.layerGroup().addTo(map), planeLayer = L.layerGroup().addTo(map);
 
   const planes = new Map();
-  let selected = null, showLabel = true, showTrail = true, areaKey = 'jeju', timer = null, tab = 'D';
+  let selected = null, showLabel = true, showTrail = true, areaKey = 'route', timer = null, tab = 'D';
   let sched = {D:[], A:[]}, byFlight = new Map(), modeKey = 'live', lastData = 0;
   let flightsLoaded = false, flightMsg = '';
 
